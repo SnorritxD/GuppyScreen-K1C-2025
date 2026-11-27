@@ -250,6 +250,25 @@ primary_branch: main
 
 After saving the file, restart Moonraker. Add this section yourself; the installer does not modify `moonraker.conf`.
 
+
+## 🧩 G-code Update Macro
+
+To add a printer macro for updating GuppyScreen, add the following to your `gcode-macro.cfg`:
+
+```ini
+[gcode_shell_command update_guppyscreen]
+command: sh /usr/data/GuppyScreen-K1C-2025/install.sh
+timeout: 120.0
+verbose: True
+
+[gcode_macro UPDATE_GUPPYSCREEN]
+description: Install the latest GuppyScreen update and restart the screen
+gcode:
+    RUN_SHELL_COMMAND CMD=update_guppyscreen
+```
+
+This requires the Klipper `gcode_shell_command` extension. After adding the configuration, restart Klipper. If `gcode-macro.cfg` is not already included from `printer.cfg`, add an `[include gcode-macro.cfg]` line there. You can then run `UPDATE_GUPPYSCREEN` from the console to start the installer.
+
 ---
 
 # 🚀 Installation
