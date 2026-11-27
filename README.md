@@ -1,4 +1,4 @@
-<div align="center">
+<div align="center>
 
 # 🖥️ GuppyScreen-K1C-2025
 
@@ -234,6 +234,21 @@ guppyconfig.json
 ```
 
 Existing GuppyScreen settings are preserved during reinstall or updates.
+
+## Moonraker Update Manager
+
+To let Moonraker track and update GuppyScreen, add the following configuration to your `moonraker.conf`:
+
+```ini
+[update_manager guppyscreen]
+type: git_repo
+channel: dev
+path: /usr/data/GuppyScreen-K1C-2025
+origin: https://github.com/SnorritxD/GuppyScreen-K1C-2025.git
+primary_branch: main
+```
+
+After saving the file, restart Moonraker. Add this section yourself; the installer does not modify `moonraker.conf`.
 
 ---
 
