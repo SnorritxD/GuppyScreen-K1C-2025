@@ -261,7 +261,9 @@ For an existing GuppyScreen installation, first install the update service once 
 sh -c "$(wget -qO- https://raw.githubusercontent.com/SnorritxD/GuppyScreen-K1C-2025/main/install.sh)"
 ```
 
-Then add the following to your `gcode-macro.cfg`:
+Then add the configuration below to `gcode-macro.cfg`. These are separate top-level sections: each `command:`, `timeout:`, and `verbose:` line must be directly under its matching `[gcode_shell_command ...]` header. Do not place these options under an existing `[delayed_gcode ...]` section such as `[delayed_gcode backup_on_startup]`.
+
+If `gcode-macro.cfg` already contains `[gcode_macro UPDATE_GUPPYSCREEN]`, replace that section with the one below; do not create a duplicate. Leave any existing backup macros unchanged.
 
 ```ini
 [gcode_shell_command update_guppyscreen]
@@ -308,7 +310,7 @@ gcode:
     RUN_SHELL_COMMAND CMD=guppyscreen_update_status
 ```
 
-This requires the Klipper `gcode_shell_command` extension. After saving the macros, restart Klipper. If `gcode-macro.cfg` is not already included from `printer.cfg`, add an `[include gcode-macro.cfg]` line there. Run `UPDATE_GUPPYSCREEN` once. It queues the update and returns immediately; a delayed monitor then prints each new log line in the console without blocking Moonraker. Automatic monitoring runs for up to 10 minutes. You can run `UPDATE_GUPPYSCREEN_STATUS` at any time to view the current state and latest 30 log lines.
+This requires the Klipper `gcode_shell_command` extension. Keep every section header at the left margin; the options and `gcode:` bodies belong to the section directly above them. The `[delayed_gcode GUPPYSCREEN_UPDATE_MONITOR]` section contains only its `gcode:` body—never put a `command:` option in a delayed-gcode section. After saving the file, restart Klipper. If `gcode-macro.cfg` is not already included from `printer.cfg`, add an `[include gcode-macro.cfg]` line there. Run `UPDATE_GUPPYSCREEN` once. It queues the update and returns immediately; the delayed monitor prints new log lines in the console automatically, without blocking Moonraker. Automatic monitoring runs for up to 10 minutes. `UPDATE_GUPPYSCREEN_STATUS` is available to show the current state and latest 30 log lines manually.
 
 ---
 
@@ -458,6 +460,7 @@ Installing third-party software on a rooted 3D printer always carries risks. Alw
 <p align="center">
   <strong>Made for the Creality K1C community</strong> 🧡
 </p>
+
 
 
 
