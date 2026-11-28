@@ -258,8 +258,7 @@ The installer includes a root-owned update service. On the K1C 2025, startup ser
 For an existing GuppyScreen installation, first install the update service once over SSH as root:
 
 ```sh
-cd /usr/data/GuppyScreen-K1C-2025
-sh install.sh
+sh -c "$(wget -qO- https://raw.githubusercontent.com/SnorritxD/GuppyScreen-K1C-2025/main/install.sh)"
 ```
 
 Then add the following to your `gcode-macro.cfg`:

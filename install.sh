@@ -14,9 +14,29 @@ if ! command -v git >/dev/null 2>&1; then
     exit 1
 fi
 
+repair_tracked_mode()
+{
+    file="$1"
+    record="$(git ls-files --stage -- "$file" 2>/dev/null || true)"
+    [ -n "$record" ] || return 0
+
+    index_mode="$(printf '%s\n' "$record" | awk 'NR == 1 { print $1 }')"
+    index_blob="$(printf '%s\n' "$record" | awk 'NR == 1 { print $2 }')"
+    working_blob="$(git hash-object "$file" 2>/dev/null || true)"
+
+    # Only repair a mode-only change. Never overwrite locally edited contents.
+    [ -n "$index_blob" ] && [ "$index_blob" = "$working_blob" ] || return 0
+    case "$index_mode" in
+        100644) chmod 644 "$file" ;;
+        100755) chmod 755 "$file" ;;
+    esac
+}
+
 if [ -d "$DIR/.git" ]; then
     echo "Updating repository..."
     cd "$DIR"
+    repair_tracked_mode installer/install.sh
+    repair_tracked_mode uninstall.sh
     git pull
 else
     echo "Cloning repository..."
