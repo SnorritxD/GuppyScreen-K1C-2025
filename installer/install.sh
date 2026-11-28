@@ -183,6 +183,9 @@ echo
 
 echo "[1/9] Preflight checks..."
 
+PACKAGE_REVISION="$(cd "$SCRIPT_DIR" && git rev-parse --short HEAD 2>/dev/null || true)"
+[ -z "$PACKAGE_REVISION" ] || echo "Package revision: $PACKAGE_REVISION"
+
 [ "$(id -u)" = "0" ] || fail "Run this installer as root."
 [ -x "$SCRIPT_DIR/guppyscreen" ] || fail "Missing executable: guppyscreen"
 [ -d "$SCRIPT_DIR/assets" ] || fail "Missing directory: assets"
