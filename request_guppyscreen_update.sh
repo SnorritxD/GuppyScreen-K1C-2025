@@ -37,9 +37,15 @@ if ! mkdir "$request_dir" 2>/dev/null; then
     exit 1
 fi
 
+printf '%s\n' "$token" > /tmp/guppyscreen-update-latest || {
+    rmdir "$request_dir" 2>/dev/null || true
+    echo "ERROR: Could not save the update request ID."
+    exit 1
+}
+
 echo "GuppyScreen update queued (request $token). The command returns immediately so Moonraker remains responsive."
-echo "Check progress over SSH with: cat $RUN_DIR/status-$token"
-echo "Installer output over SSH: cat $RUN_DIR/log-$token"
+echo "Use UPDATE_GUPPYSCREEN_STATUS in the console to view progress and recent output."
 exit 0
+
 
 

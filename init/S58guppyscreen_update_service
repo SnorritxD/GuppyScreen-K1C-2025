@@ -9,6 +9,7 @@ ACTIVE_FILE="/var/run/guppyscreen-update/active.pid"
 SERVICE_PATH="/usr/apps/etc/init.d/S58guppyscreen_update_service"
 PATH="/opt/bin:/opt/sbin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/apps/usr/bin"
 export PATH
+umask 022
 
 fail()
 {
@@ -138,5 +139,6 @@ case "${1:-}" in
 esac
 
 exit 0
+
 
 
