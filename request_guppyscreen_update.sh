@@ -43,6 +43,6 @@ while [ "$WAIT_SECONDS" -gt 0 ]; do
     WAIT_SECONDS=$((WAIT_SECONDS - 1))
 done
 
-echo "ERROR: Timed out waiting for the root update service. Check that GuppyScreen is installed and the printer has been rebooted since installation."
+echo "ERROR: Timed out waiting for the root update service. Check that the S58 update service is running; if it is not installed, run the GuppyScreen installer once over SSH as root."
 exit 1
 
