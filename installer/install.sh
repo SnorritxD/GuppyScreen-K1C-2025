@@ -193,6 +193,7 @@ PACKAGE_REVISION="$(cd "$SCRIPT_DIR" && git rev-parse --short HEAD 2>/dev/null |
 [ -f "$SCRIPT_DIR/init/$SERVICE" ] || fail "Missing service: $SERVICE"
 [ -f "$SCRIPT_DIR/init/$UPDATE_SERVICE" ] || fail "Missing update service: $UPDATE_SERVICE"
 [ -f "$SCRIPT_DIR/request_guppyscreen_update.sh" ] || fail "Missing update request client."
+chmod 755 "$SCRIPT_DIR/request_guppyscreen_update.sh" || fail "Cannot make the update request client executable."
 [ -d "/usr/data" ] || fail "/usr/data does not exist."
 [ -d "$INIT_DIR" ] || fail "$INIT_DIR does not exist."
 
@@ -510,7 +511,7 @@ fi
 
 # The request client is intentionally unprivileged and only creates a fixed
 # request marker. The installed S58 service validates and handles that marker.
-[ -f "$SCRIPT_DIR/request_guppyscreen_update.sh" ] || fail "Update request client is missing."
+[ -x "$SCRIPT_DIR/request_guppyscreen_update.sh" ] || fail "Update request client is not executable."
 
 # Explicitly document the config invariant.
 echo
@@ -529,7 +530,7 @@ diff -qr "$SCRIPT_DIR/themes" "$INSTALL_DIR/themes" >/dev/null 2>&1 || fail "Ins
 cmp -s "$SCRIPT_DIR/init/$SERVICE" "$INIT_DIR/$SERVICE" || fail "Installed service differs from package."
 [ -x "$INIT_DIR/$UPDATE_SERVICE" ] || fail "Installed update service is not executable."
 cmp -s "$SCRIPT_DIR/init/$UPDATE_SERVICE" "$INIT_DIR/$UPDATE_SERVICE" || fail "Installed update service differs from package."
-[ -f "$SCRIPT_DIR/request_guppyscreen_update.sh" ] || fail "Update request client is missing."
+[ -x "$SCRIPT_DIR/request_guppyscreen_update.sh" ] || fail "Update request client is not executable."
 [ ! -f "$INIT_DIR/$CREALITY_SERVICE" ] || fail "$CREALITY_SERVICE is still active."
 [ -f "$INIT_DIR/$DISABLED_CREALITY" ] || fail "Creality GUI disabled state is missing."
 
@@ -603,4 +604,5 @@ echo "============================================================"
 echo
 
 exit 0
+
 

@@ -265,7 +265,7 @@ Then add the following to your `gcode-macro.cfg`:
 
 ```ini
 [gcode_shell_command update_guppyscreen]
-command: sh /usr/data/GuppyScreen-K1C-2025/request_guppyscreen_update.sh
+command: /usr/data/GuppyScreen-K1C-2025/request_guppyscreen_update.sh
 timeout: 600.0
 verbose: True
 
@@ -425,4 +425,5 @@ Installing third-party software on a rooted 3D printer always carries risks. Alw
 <p align="center">
   <strong>Made for the Creality K1C community</strong> 🧡
 </p>
+
 
