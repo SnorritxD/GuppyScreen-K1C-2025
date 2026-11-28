@@ -42,10 +42,12 @@ printf '%s\n' "$token" > /tmp/guppyscreen-update-latest || {
     echo "ERROR: Could not save the update request ID."
     exit 1
 }
+rm -f /tmp/guppyscreen-update-log-offset /tmp/guppyscreen-update-last-state
 
 echo "GuppyScreen update queued (request $token). The command returns immediately so Moonraker remains responsive."
 echo "Use UPDATE_GUPPYSCREEN_STATUS in the console to view progress and recent output."
 exit 0
+
 
 
 

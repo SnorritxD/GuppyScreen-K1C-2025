@@ -273,9 +273,32 @@ verbose: True
 description: Install the latest GuppyScreen update and restart the screen
 gcode:
     RUN_SHELL_COMMAND CMD=update_guppyscreen
+    SET_GCODE_VARIABLE MACRO=_GUPPYSCREEN_UPDATE_MONITOR VARIABLE=remaining VALUE=120
+    UPDATE_DELAYED_GCODE ID=GUPPYSCREEN_UPDATE_MONITOR DURATION=2
+
+[gcode_macro _GUPPYSCREEN_UPDATE_MONITOR]
+variable_remaining: 0
+gcode:
+    {% set remaining = printer["gcode_macro _GUPPYSCREEN_UPDATE_MONITOR"].remaining|int %}
+    {% if remaining > 0 %}
+        RUN_SHELL_COMMAND CMD=guppyscreen_update_progress
+        SET_GCODE_VARIABLE MACRO=_GUPPYSCREEN_UPDATE_MONITOR VARIABLE=remaining VALUE={remaining - 1}
+        {% if remaining > 1 %}
+            UPDATE_DELAYED_GCODE ID=GUPPYSCREEN_UPDATE_MONITOR DURATION=5
+        {% endif %}
+    {% endif %}
+
+[delayed_gcode GUPPYSCREEN_UPDATE_MONITOR]
+gcode:
+    _GUPPYSCREEN_UPDATE_MONITOR
 
 [gcode_shell_command guppyscreen_update_status]
 command: sh /usr/data/GuppyScreen-K1C-2025/show_guppyscreen_update_status.sh
+timeout: 5.0
+verbose: True
+
+[gcode_shell_command guppyscreen_update_progress]
+command: sh /usr/data/GuppyScreen-K1C-2025/show_guppyscreen_update_status.sh --follow
 timeout: 5.0
 verbose: True
 
@@ -285,7 +308,7 @@ gcode:
     RUN_SHELL_COMMAND CMD=guppyscreen_update_status
 ```
 
-This requires the Klipper `gcode_shell_command` extension. After saving the macros, restart Klipper. If `gcode-macro.cfg` is not already included from `printer.cfg`, add an `[include gcode-macro.cfg]` line there. Run `UPDATE_GUPPYSCREEN` from the console to queue the update; it returns immediately so Moonraker remains responsive. Run `UPDATE_GUPPYSCREEN_STATUS` whenever you want to see whether the update is queued, running, or complete, along with the latest 30 log lines.
+This requires the Klipper `gcode_shell_command` extension. After saving the macros, restart Klipper. If `gcode-macro.cfg` is not already included from `printer.cfg`, add an `[include gcode-macro.cfg]` line there. Run `UPDATE_GUPPYSCREEN` once. It queues the update and returns immediately; a delayed monitor then prints each new log line in the console without blocking Moonraker. Automatic monitoring runs for up to 10 minutes. You can run `UPDATE_GUPPYSCREEN_STATUS` at any time to view the current state and latest 30 log lines.
 
 ---
 
@@ -435,6 +458,7 @@ Installing third-party software on a rooted 3D printer always carries risks. Alw
 <p align="center">
   <strong>Made for the Creality K1C community</strong> 🧡
 </p>
+
 
 
 
