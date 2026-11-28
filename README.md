@@ -257,7 +257,7 @@ To add a printer macro for updating GuppyScreen, add the following to your `gcod
 
 ```ini
 [gcode_shell_command update_guppyscreen]
-command: sh /usr/data/GuppyScreen-K1C-2025/install.sh
+command: sudo -n sh /usr/data/GuppyScreen-K1C-2025/install.sh
 timeout: 120.0
 verbose: True
 
@@ -267,7 +267,7 @@ gcode:
     RUN_SHELL_COMMAND CMD=update_guppyscreen
 ```
 
-This requires the Klipper `gcode_shell_command` extension. After adding the configuration, restart Klipper. If `gcode-macro.cfg` is not already included from `printer.cfg`, add an `[include gcode-macro.cfg]` line there. You can then run `UPDATE_GUPPYSCREEN` from the console to start the installer.
+This requires the Klipper `gcode_shell_command` extension and passwordless `sudo` permission for the account running Klipper. The `sudo -n` option prevents a password prompt; if that account is not allowed to run this command as root without a password, the macro will fail. After adding the configuration, restart Klipper. If `gcode-macro.cfg` is not already included from `printer.cfg`, add an `[include gcode-macro.cfg]` line there. You can then run `UPDATE_GUPPYSCREEN` from the console to start the installer.
 
 ---
 
