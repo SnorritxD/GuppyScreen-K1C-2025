@@ -253,12 +253,21 @@ After saving the file, restart Moonraker. Add this section yourself; the install
 
 ## 🧩 G-code Update Macro
 
-To add a printer macro for updating GuppyScreen, add the following to your `gcode-macro.cfg`:
+The installer includes a root-owned update service. On the K1C 2025, startup services named `S*` are launched as root, while Klipper runs as the restricted `creality` user. The macro sends a fixed update request to this service; it does not pass commands or arguments to the root service.
+
+For an existing GuppyScreen installation, first install the update service once over SSH as root:
+
+```sh
+cd /usr/data/GuppyScreen-K1C-2025
+sh install.sh
+```
+
+Then add the following to your `gcode-macro.cfg`:
 
 ```ini
 [gcode_shell_command update_guppyscreen]
-command: sh /usr/data/GuppyScreen-K1C-2025/install.sh
-timeout: 120.0
+command: sh /usr/data/GuppyScreen-K1C-2025/request_guppyscreen_update.sh
+timeout: 600.0
 verbose: True
 
 [gcode_macro UPDATE_GUPPYSCREEN]
@@ -267,7 +276,7 @@ gcode:
     RUN_SHELL_COMMAND CMD=update_guppyscreen
 ```
 
-This requires the Klipper `gcode_shell_command` extension, and the shell command must run as root because the installer modifies system files. Check the execution context with `id -u`; it must return `0`. On some Creality firmware, `/usr/apps/usr/bin/sudo` is only a pass-through wrapper and does not elevate privileges, so this macro will fail unless Klipper's shell command runs as root. If it does not, run the installer through SSH as root instead. After adding the configuration, restart Klipper. If `gcode-macro.cfg` is not already included from `printer.cfg`, add an `[include gcode-macro.cfg]` line there. You can then run `UPDATE_GUPPYSCREEN` from the console.
+This requires the Klipper `gcode_shell_command` extension. After saving the macro, restart Klipper. If `gcode-macro.cfg` is not already included from `printer.cfg`, add an `[include gcode-macro.cfg]` line there. Run `UPDATE_GUPPYSCREEN` from the console; the shell command waits for the root service and prints the installer output when it finishes.
 
 ---
 
@@ -417,3 +426,4 @@ Installing third-party software on a rooted 3D printer always carries risks. Alw
 <p align="center">
   <strong>Made for the Creality K1C community</strong> 🧡
 </p>
+

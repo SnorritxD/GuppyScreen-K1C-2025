@@ -1,0 +1,118 @@
+#!/bin/sh
+
+# Root-owned update broker for G-code requests from the unprivileged Klipper user.
+REPO="https://github.com/SnorritxD/GuppyScreen-K1C-2025.git"
+RUN_DIR="/var/run/guppyscreen-update"
+REQUEST_PREFIX="/tmp/guppyscreen-update-request."
+PID_FILE="/var/run/guppyscreen-update.pid"
+SERVICE_PATH="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+PATH="/usr/sbin:/usr/bin:/sbin:/bin:/usr/apps/usr/bin"
+export PATH
+
+fail()
+{
+    echo "ERROR: $*" >&2
+    exit 1
+}
+
+run_update()
+{
+    token="$1"
+    log_tmp="$RUN_DIR/log-$token.tmp.$$"
+    status_tmp="$RUN_DIR/status-$token.tmp.$$"
+    log_file="$RUN_DIR/log-$token"
+    status_file="$RUN_DIR/status-$token"
+
+    printf 'running\n' > "$status_tmp" || return 1
+    mv -f "$status_tmp" "$status_file" || return 1
+
+    (
+        set -e
+        WORK="$RUN_DIR/staging"
+        rm -rf "$WORK"
+        mkdir -p "$WORK/home"
+        trap 'rm -rf "$WORK"' EXIT HUP INT TERM
+        export HOME="$WORK/home"
+        export GIT_CONFIG_NOSYSTEM=1
+        export GIT_CONFIG_GLOBAL=/dev/null
+
+        echo "Fetching a clean GuppyScreen copy..."
+        git -c core.hooksPath=/dev/null clone --depth 1 --branch main "$REPO" "$WORK/repository"
+        echo "Running the GuppyScreen installer as root..."
+        sh "$WORK/repository/installer/install.sh"
+    ) > "$log_tmp" 2>&1
+    result=$?
+
+    chmod 644 "$log_tmp" 2>/dev/null || true
+    mv -f "$log_tmp" "$log_file" || return 1
+    printf '%s\n' "$result" > "$status_tmp" || return 1
+    chmod 644 "$status_tmp" 2>/dev/null || true
+    mv -f "$status_tmp" "$status_file" || return 1
+}
+
+daemon()
+{
+    [ "$(id -u)" = "0" ] || fail "The GuppyScreen update service must run as root."
+    mkdir -p "$RUN_DIR" || fail "Cannot create update status directory."
+    chmod 755 "$RUN_DIR" || fail "Cannot secure update status directory."
+
+    while :; do
+        for request_dir in "$REQUEST_PREFIX"*; do
+            [ -d "$request_dir" ] || continue
+            [ ! -L "$request_dir" ] || continue
+
+            token="${request_dir##*.}"
+            case "$token" in
+                ''|*[!0-9]*) continue ;;
+            esac
+
+            # Consume only an empty request directory. The unprivileged client
+            # cannot attach data that the root service might accidentally use.
+            rmdir "$request_dir" 2>/dev/null || continue
+            run_update "$token"
+            result=$?
+            [ "$result" = "0" ] || echo "Update request $token failed while writing its result."
+        done
+        sleep 1
+    done
+}
+
+start()
+{
+    mkdir -p "$RUN_DIR" || fail "Cannot create update status directory."
+    chmod 755 "$RUN_DIR" || fail "Cannot secure update status directory."
+
+    if [ -f "$PID_FILE" ]; then
+        pid="$(cat "$PID_FILE" 2>/dev/null || true)"
+        case "$pid" in
+            ''|*[!0-9]*) ;;
+            *) if kill -0 "$pid" 2>/dev/null; then return 0; fi ;;
+        esac
+        rm -f "$PID_FILE"
+    fi
+
+    "$SERVICE_PATH" daemon >/dev/null 2>&1 </dev/null &
+    echo "$!" > "$PID_FILE" || fail "Cannot write update service PID file."
+}
+
+stop()
+{
+    if [ -f "$PID_FILE" ]; then
+        pid="$(cat "$PID_FILE" 2>/dev/null || true)"
+        case "$pid" in
+            ''|*[!0-9]*) ;;
+            *) kill "$pid" 2>/dev/null || true ;;
+        esac
+        rm -f "$PID_FILE"
+    fi
+}
+
+case "${1:-}" in
+    start) [ "$(id -u)" = "0" ] || fail "Must be started by root."; start ;;
+    stop) [ "$(id -u)" = "0" ] || fail "Must be stopped by root."; stop ;;
+    daemon) daemon ;;
+    *) echo "Usage: $0 {start|stop}"; exit 1 ;;
+esac
+
+exit 0
+

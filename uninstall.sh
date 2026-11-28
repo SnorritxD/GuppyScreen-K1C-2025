@@ -21,6 +21,7 @@ BACKUP_ROOT="/usr/data/guppyscreen-k1c-backup"
 EMERGENCY_ROOT="/usr/data/guppyscreen-uninstall-backup"
 
 SERVICE="S57guppy_service"
+UPDATE_SERVICE="S58guppyscreen_update_service"
 CREALITY_SERVICE="CS60gui_service"
 DISABLED_CREALITY="disabled.$CREALITY_SERVICE"
 
@@ -82,6 +83,11 @@ backup_current()
         cp -p "$INIT_DIR/$SERVICE" "$B/$SERVICE" || return 1
     fi
 
+    if [ -f "$INIT_DIR/$UPDATE_SERVICE" ]; then
+        touch "$B/had_update_service"
+        cp -p "$INIT_DIR/$UPDATE_SERVICE" "$B/$UPDATE_SERVICE" || return 1
+    fi
+
     if [ -f "$INIT_DIR/$CREALITY_SERVICE" ]; then
         touch "$B/had_creality_active"
         cp -p "$INIT_DIR/$CREALITY_SERVICE" "$B/$CREALITY_SERVICE" || return 1
@@ -115,6 +121,10 @@ verify_backup()
 
     if [ -f "$B/had_service" ]; then
         [ -f "$B/$SERVICE" ] || return 1
+    fi
+
+    if [ -f "$B/had_update_service" ]; then
+        [ -f "$B/$UPDATE_SERVICE" ] || return 1
     fi
 
     if [ -f "$B/had_creality_active" ]; then
@@ -156,6 +166,10 @@ restore_from_backup()
 
     set +e
 
+    if [ -x "$INIT_DIR/$UPDATE_SERVICE" ]; then
+        "$INIT_DIR/$UPDATE_SERVICE" stop >/dev/null 2>&1 || true
+    fi
+
     # Stop anything GuppyScreen-related before restoring files.
     if [ -x "$INIT_DIR/$SERVICE" ]; then
         "$INIT_DIR/$SERVICE" stop >/dev/null 2>&1 || true
@@ -164,6 +178,8 @@ restore_from_backup()
 
     # Guppy startup service is our own file and may be removed during restore.
     rm -f "$INIT_DIR/$SERVICE"
+    # The root update broker is installed and removed with GuppyScreen.
+    rm -f "$INIT_DIR/$UPDATE_SERVICE"
 
     # IMPORTANT SAFETY RULE:
     # Never rm/unlink either original Creality service.
@@ -212,6 +228,11 @@ restore_from_backup()
         cp -p "$B/$SERVICE" "$INIT_DIR/$SERVICE" || true
         chmod 755 "$INIT_DIR/$SERVICE" 2>/dev/null || true
     fi
+
+    if [ -f "$B/had_update_service" ]; then
+        cp -p "$B/$UPDATE_SERVICE" "$INIT_DIR/$UPDATE_SERVICE" || true
+        chmod 755 "$INIT_DIR/$UPDATE_SERVICE" 2>/dev/null || true
+    fi
 }
 
 verify_restored()
@@ -224,6 +245,12 @@ verify_restored()
         cmp -s "$B/$SERVICE" "$INIT_DIR/$SERVICE" || OK=0
     else
         [ ! -e "$INIT_DIR/$SERVICE" ] || OK=0
+    fi
+
+    if [ -f "$B/had_update_service" ]; then
+        cmp -s "$B/$UPDATE_SERVICE" "$INIT_DIR/$UPDATE_SERVICE" || OK=0
+    else
+        [ ! -e "$INIT_DIR/$UPDATE_SERVICE" ] || OK=0
     fi
 
     # Verify the exact Creality service state represented by the backup.
@@ -277,6 +304,9 @@ rollback()
 
         if verify_restored "$EMERGENCY_BACKUP"; then
             echo "[ROLLBACK] Previous state restored and verified."
+            if [ -x "$INIT_DIR/$UPDATE_SERVICE" ]; then
+                "$INIT_DIR/$UPDATE_SERVICE" start >/dev/null 2>&1 || true
+            fi
         else
             echo "[ROLLBACK] WARNING: emergency restore verification FAILED." >&2
             echo "[ROLLBACK] Do NOT reboot or retry blindly." >&2
@@ -337,6 +367,7 @@ echo "[2/8] Checking GuppyScreen installation state..."
 ACTIVE=0
 DISABLED=0
 SERVICE_PRESENT=0
+UPDATE_SERVICE_PRESENT=0
 BINARY_PRESENT=0
 ASSETS_PRESENT=0
 THEMES_PRESENT=0
@@ -344,6 +375,7 @@ THEMES_PRESENT=0
 [ -f "$INIT_DIR/$CREALITY_SERVICE" ] && ACTIVE=1
 [ -f "$INIT_DIR/$DISABLED_CREALITY" ] && DISABLED=1
 [ -f "$INIT_DIR/$SERVICE" ] && SERVICE_PRESENT=1
+[ -f "$INIT_DIR/$UPDATE_SERVICE" ] && UPDATE_SERVICE_PRESENT=1
 [ -f "$INSTALL_DIR/guppyscreen" ] && BINARY_PRESENT=1
 [ -d "$INSTALL_DIR/assets" ] && ASSETS_PRESENT=1
 [ -d "$INSTALL_DIR/themes" ] && THEMES_PRESENT=1
@@ -360,7 +392,7 @@ if [ "$DISABLED" != "1" ]; then
     fail "$DISABLED_CREALITY is missing. Refusing to guess how the stock GUI was disabled."
 fi
 
-if [ "$SERVICE_PRESENT" = "0" ] && [ "$BINARY_PRESENT" = "0" ] &&
+if [ "$SERVICE_PRESENT" = "0" ] && [ "$UPDATE_SERVICE_PRESENT" = "0" ] && [ "$BINARY_PRESENT" = "0" ] &&
    [ "$ASSETS_PRESENT" = "0" ] && [ "$THEMES_PRESENT" = "0" ]; then
     fail "No GuppyScreen installation was detected."
 fi
@@ -413,6 +445,9 @@ echo
 echo "[5/8] Stopping GuppyScreen..."
 
 stop_guppy
+if [ -x "$INIT_DIR/$UPDATE_SERVICE" ]; then
+    "$INIT_DIR/$UPDATE_SERVICE" stop || fail "Could not stop the GuppyScreen update service."
+fi
 [ "$(count_guppy)" = "0" ] || fail "GuppyScreen did not stop safely."
 
 echo
@@ -441,6 +476,13 @@ else
     [ ! -e "$INIT_DIR/$SERVICE" ] || fail "$SERVICE was not removed."
 fi
 
+if [ -f "$SOURCE_BACKUP/had_update_service" ]; then
+    echo "A pre-existing GuppyScreen update service was present before installation; restoring it."
+    "$INIT_DIR/$UPDATE_SERVICE" start || fail "Could not restart the restored update service."
+else
+    [ ! -e "$INIT_DIR/$UPDATE_SERVICE" ] || fail "$UPDATE_SERVICE was not removed."
+fi
+
 echo "Original file state restored."
 
 # The normal uninstall intentionally enables the stock Creality GUI,
@@ -466,6 +508,7 @@ echo "[8/8] Final safety validation..."
 
 [ -f "$INIT_DIR/$CREALITY_SERVICE" ] || fail "Stock Creality GUI service is missing."
 [ ! -e "$INIT_DIR/$DISABLED_CREALITY" ] || fail "Disabled Creality service was not renamed back."
+[ ! -e "$INIT_DIR/$UPDATE_SERVICE" ] || [ -f "$SOURCE_BACKUP/had_update_service" ] || fail "GuppyScreen update service was not removed."
 
 if [ ! -f "$SOURCE_BACKUP/had_binary" ]; then
     [ ! -e "$INSTALL_DIR/guppyscreen" ] || fail "GuppyScreen binary still exists."
@@ -488,6 +531,7 @@ echo "============================================================"
 echo
 echo "Stock GUI     : $INIT_DIR/$CREALITY_SERVICE"
 echo "Guppy service : removed/restored to pre-install state"
+echo "Update helper : removed/restored to pre-install state"
 echo "Guppy files   : removed/restored to pre-install state"
 echo "Config        : guppyconfig.json was NOT touched"
 echo "Source backup : $SOURCE_BACKUP"
@@ -501,3 +545,4 @@ echo "============================================================"
 echo
 
 exit 0
+

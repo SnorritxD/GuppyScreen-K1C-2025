@@ -18,6 +18,7 @@ INSTALL_DIR="/usr/data/guppyscreen"
 INIT_DIR="/usr/apps/etc/init.d"
 BACKUP_ROOT="/usr/data/guppyscreen-k1c-backup"
 SERVICE="S57guppy_service"
+UPDATE_SERVICE="S58guppyscreen_update_service"
 CREALITY_SERVICE="CS60gui_service"
 DISABLED_CREALITY="disabled.$CREALITY_SERVICE"
 
@@ -75,6 +76,11 @@ rollback()
     if [ -x "$INIT_DIR/$SERVICE" ]; then
         "$INIT_DIR/$SERVICE" stop >/dev/null 2>&1 || true
     fi
+    # Do not kill an already-running update daemon when it invoked this
+    # installer. Stop it only if this install introduced the service.
+    if [ ! -f "$BACKUP/had_update_service" ] && [ -x "$INIT_DIR/$UPDATE_SERVICE" ]; then
+        "$INIT_DIR/$UPDATE_SERVICE" stop >/dev/null 2>&1 || true
+    fi
     sleep 1
 
     # Restore service exactly as it existed before installation.
@@ -82,6 +88,13 @@ rollback()
     if [ -f "$BACKUP/had_service" ]; then
         cp -p "$BACKUP/$SERVICE" "$INIT_DIR/$SERVICE" || true
         chmod 755 "$INIT_DIR/$SERVICE" 2>/dev/null || true
+    fi
+
+    # Restore the root update service exactly as it existed before install.
+    rm -f "$INIT_DIR/$UPDATE_SERVICE"
+    if [ -f "$BACKUP/had_update_service" ]; then
+        cp -p "$BACKUP/$UPDATE_SERVICE" "$INIT_DIR/$UPDATE_SERVICE" || true
+        chmod 755 "$INIT_DIR/$UPDATE_SERVICE" 2>/dev/null || true
     fi
 
     # Restore the exact Creality GUI state.
@@ -175,10 +188,12 @@ echo "[1/9] Preflight checks..."
 [ -d "$SCRIPT_DIR/assets" ] || fail "Missing directory: assets"
 [ -d "$SCRIPT_DIR/themes" ] || fail "Missing directory: themes"
 [ -f "$SCRIPT_DIR/init/$SERVICE" ] || fail "Missing service: $SERVICE"
+[ -f "$SCRIPT_DIR/init/$UPDATE_SERVICE" ] || fail "Missing update service: $UPDATE_SERVICE"
+[ -f "$SCRIPT_DIR/request_guppyscreen_update.sh" ] || fail "Missing update request client."
 [ -d "/usr/data" ] || fail "/usr/data does not exist."
 [ -d "$INIT_DIR" ] || fail "$INIT_DIR does not exist."
 
-for cmd in uname cmp diff pgrep wc cp mv rm mkdir chmod date sleep wget start-stop-daemon; do
+for cmd in uname cmp diff pgrep wc cp mv rm mkdir chmod date sleep wget start-stop-daemon git; do
     command -v "$cmd" >/dev/null 2>&1 || fail "Required command not available: $cmd"
 done
 
@@ -217,6 +232,7 @@ fi
 
 binary_ok=0
 service_ok=0
+update_service_ok=0
 assets_ok=0
 themes_ok=0
 creality_ok=0
@@ -232,6 +248,12 @@ if [ -f "$INIT_DIR/$SERVICE" ] &&
    [ -x "$INIT_DIR/$SERVICE" ] &&
    cmp -s "$SCRIPT_DIR/init/$SERVICE" "$INIT_DIR/$SERVICE"; then
     service_ok=1
+fi
+
+if [ -f "$INIT_DIR/$UPDATE_SERVICE" ] &&
+   [ -x "$INIT_DIR/$UPDATE_SERVICE" ] &&
+   cmp -s "$SCRIPT_DIR/init/$UPDATE_SERVICE" "$INIT_DIR/$UPDATE_SERVICE"; then
+    update_service_ok=1
 fi
 
 if [ -d "$INSTALL_DIR/assets" ] &&
@@ -257,6 +279,7 @@ echo "Binary          : $([ "$binary_ok" = "1" ] && echo OK || echo NEEDS_INSTAL
 echo "Assets          : $([ "$assets_ok" = "1" ] && echo OK || echo NEEDS_INSTALL)"
 echo "Themes          : $([ "$themes_ok" = "1" ] && echo OK || echo NEEDS_INSTALL)"
 echo "Startup service : $([ "$service_ok" = "1" ] && echo OK || echo NEEDS_INSTALL)"
+echo "Update service  : $([ "$update_service_ok" = "1" ] && echo OK || echo NEEDS_INSTALL)"
 echo "Creality GUI    : $([ "$creality_ok" = "1" ] && echo DISABLED || echo NEEDS_ACTION)"
 echo "GuppyScreen     : $([ "$process_ok" = "1" ] && echo RUNNING || echo NOT_RUNNING)"
 
@@ -264,6 +287,7 @@ if [ "$binary_ok" = "1" ] &&
    [ "$assets_ok" = "1" ] &&
    [ "$themes_ok" = "1" ] &&
    [ "$service_ok" = "1" ] &&
+   [ "$update_service_ok" = "1" ] &&
    [ "$creality_ok" = "1" ] &&
    [ "$process_ok" = "1" ]; then
     echo
@@ -275,6 +299,7 @@ echo "============================================================"
     echo "NO CHANGES WERE MADE."
     echo "No backup was created because nothing changed."
     echo "guppyconfig.json was not touched."
+    "$INIT_DIR/$UPDATE_SERVICE" start || fail "Could not start root update service."
     echo
     exit 0
 fi
@@ -315,6 +340,11 @@ if [ -f "$INIT_DIR/$SERVICE" ]; then
     cp -p "$INIT_DIR/$SERVICE" "$BACKUP/$SERVICE" || fail "Cannot backup existing $SERVICE."
 fi
 
+if [ -f "$INIT_DIR/$UPDATE_SERVICE" ]; then
+    touch "$BACKUP/had_update_service"
+    cp -p "$INIT_DIR/$UPDATE_SERVICE" "$BACKUP/$UPDATE_SERVICE" || fail "Cannot backup existing $UPDATE_SERVICE."
+fi
+
 if [ -f "$INIT_DIR/$CREALITY_SERVICE" ]; then
     touch "$BACKUP/had_creality_active"
     cp -p "$INIT_DIR/$CREALITY_SERVICE" "$BACKUP/$CREALITY_SERVICE" || fail "Cannot backup $CREALITY_SERVICE."
@@ -345,6 +375,11 @@ fi
 if [ -f "$BACKUP/had_service" ]; then
     [ -f "$BACKUP/$SERVICE" ] || fail "Service backup verification failed."
     cmp -s "$INIT_DIR/$SERVICE" "$BACKUP/$SERVICE" || fail "Service backup content verification failed."
+fi
+
+if [ -f "$BACKUP/had_update_service" ]; then
+    [ -f "$BACKUP/$UPDATE_SERVICE" ] || fail "Update service backup verification failed."
+    cmp -s "$INIT_DIR/$UPDATE_SERVICE" "$BACKUP/$UPDATE_SERVICE" || fail "Update service backup content verification failed."
 fi
 
 if [ -f "$BACKUP/had_creality_active" ]; then
@@ -455,6 +490,25 @@ else
     cmp -s "$SCRIPT_DIR/init/$SERVICE" "$INIT_DIR/$SERVICE" || fail "Installed service verification failed."
 fi
 
+# Install the root-owned request broker. On K1C 2025, S* init services run as
+# root, while Klipper's CS* services run as the creality account.
+if [ "$update_service_ok" = "1" ]; then
+    echo "Root update service: already correct."
+else
+    echo "Root update service: installing..."
+    TMP_UPDATE_SERVICE="$INIT_DIR/.$UPDATE_SERVICE.install.tmp"
+    rm -f "$TMP_UPDATE_SERVICE"
+    cp -p "$SCRIPT_DIR/init/$UPDATE_SERVICE" "$TMP_UPDATE_SERVICE" || fail "Cannot stage $UPDATE_SERVICE."
+    chmod 755 "$TMP_UPDATE_SERVICE" || fail "Cannot chmod staged $UPDATE_SERVICE."
+    cmp -s "$SCRIPT_DIR/init/$UPDATE_SERVICE" "$TMP_UPDATE_SERVICE" || fail "Staged update service verification failed."
+    mv "$TMP_UPDATE_SERVICE" "$INIT_DIR/$UPDATE_SERVICE" || fail "Cannot activate $UPDATE_SERVICE."
+    cmp -s "$SCRIPT_DIR/init/$UPDATE_SERVICE" "$INIT_DIR/$UPDATE_SERVICE" || fail "Installed update service verification failed."
+fi
+
+# The request client is intentionally unprivileged and only creates a fixed
+# request marker. The installed S58 service validates and handles that marker.
+[ -f "$SCRIPT_DIR/request_guppyscreen_update.sh" ] || fail "Update request client is missing."
+
 # Explicitly document the config invariant.
 echo
 echo "guppyconfig.json: UNTOUCHED."
@@ -470,6 +524,9 @@ diff -qr "$SCRIPT_DIR/assets" "$INSTALL_DIR/assets" >/dev/null 2>&1 || fail "Ins
 diff -qr "$SCRIPT_DIR/themes" "$INSTALL_DIR/themes" >/dev/null 2>&1 || fail "Installed themes differ from package."
 [ -x "$INIT_DIR/$SERVICE" ] || fail "Installed service is not executable."
 cmp -s "$SCRIPT_DIR/init/$SERVICE" "$INIT_DIR/$SERVICE" || fail "Installed service differs from package."
+[ -x "$INIT_DIR/$UPDATE_SERVICE" ] || fail "Installed update service is not executable."
+cmp -s "$SCRIPT_DIR/init/$UPDATE_SERVICE" "$INIT_DIR/$UPDATE_SERVICE" || fail "Installed update service differs from package."
+[ -f "$SCRIPT_DIR/request_guppyscreen_update.sh" ] || fail "Update request client is missing."
 [ ! -f "$INIT_DIR/$CREALITY_SERVICE" ] || fail "$CREALITY_SERVICE is still active."
 [ -f "$INIT_DIR/$DISABLED_CREALITY" ] || fail "Creality GUI disabled state is missing."
 
@@ -479,6 +536,8 @@ echo "Installation files validated successfully."
 
 echo
 echo "[8/9] Starting GuppyScreen..."
+
+"$INIT_DIR/$UPDATE_SERVICE" start || fail "Could not start root update service."
 
 "$INIT_DIR/$SERVICE" start || fail "Could not start GuppyScreen service."
 
@@ -509,12 +568,14 @@ COUNT="$(count_guppy)"
 [ ! -e "$INSTALL_DIR/.assets.install.tmp" ] || fail "Temporary assets artifact remains."
 [ ! -e "$INSTALL_DIR/.themes.install.tmp" ] || fail "Temporary themes artifact remains."
 [ ! -e "$INIT_DIR/.$SERVICE.install.tmp" ] || fail "Temporary service artifact remains."
+[ ! -e "$INIT_DIR/.$UPDATE_SERVICE.install.tmp" ] || fail "Temporary update service artifact remains."
 
 # Verify the package files one final time.
 cmp -s "$SCRIPT_DIR/guppyscreen" "$INSTALL_DIR/guppyscreen" || fail "Final binary verification failed."
 diff -qr "$SCRIPT_DIR/assets" "$INSTALL_DIR/assets" >/dev/null 2>&1 || fail "Final assets verification failed."
 diff -qr "$SCRIPT_DIR/themes" "$INSTALL_DIR/themes" >/dev/null 2>&1 || fail "Final themes verification failed."
 cmp -s "$SCRIPT_DIR/init/$SERVICE" "$INIT_DIR/$SERVICE" || fail "Final service verification failed."
+cmp -s "$SCRIPT_DIR/init/$UPDATE_SERVICE" "$INIT_DIR/$UPDATE_SERVICE" || fail "Final update service verification failed."
 
 ROLLBACK_NEEDED=0
 
@@ -525,6 +586,7 @@ echo "============================================================"
 echo
 echo "GuppyScreen : $INSTALL_DIR/guppyscreen"
 echo "Service     : $INIT_DIR/$SERVICE"
+echo "Update service: $INIT_DIR/$UPDATE_SERVICE"
 echo "Creality GUI: $INIT_DIR/$DISABLED_CREALITY"
 echo "Backup      : $BACKUP"
 echo
@@ -538,3 +600,4 @@ echo "============================================================"
 echo
 
 exit 0
+
