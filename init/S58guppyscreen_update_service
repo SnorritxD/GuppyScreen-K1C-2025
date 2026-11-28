@@ -5,8 +5,8 @@ REPO="https://github.com/SnorritxD/GuppyScreen-K1C-2025.git"
 RUN_DIR="/var/run/guppyscreen-update"
 REQUEST_PREFIX="/tmp/guppyscreen-update-request."
 PID_FILE="/var/run/guppyscreen-update.pid"
-SERVICE_PATH="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
-PATH="/usr/sbin:/usr/bin:/sbin:/bin:/usr/apps/usr/bin"
+SERVICE_PATH="/usr/apps/etc/init.d/S58guppyscreen_update_service"
+PATH="/opt/bin:/opt/sbin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/apps/usr/bin"
 export PATH
 
 fail()
