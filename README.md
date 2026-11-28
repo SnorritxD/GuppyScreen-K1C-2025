@@ -266,7 +266,7 @@ Then add the following to your `gcode-macro.cfg`:
 ```ini
 [gcode_shell_command update_guppyscreen]
 command: /usr/data/GuppyScreen-K1C-2025/request_guppyscreen_update.sh
-timeout: 600.0
+timeout: 30.0
 verbose: True
 
 [gcode_macro UPDATE_GUPPYSCREEN]
@@ -275,7 +275,7 @@ gcode:
     RUN_SHELL_COMMAND CMD=update_guppyscreen
 ```
 
-This requires the Klipper `gcode_shell_command` extension. After saving the macro, restart Klipper. If `gcode-macro.cfg` is not already included from `printer.cfg`, add an `[include gcode-macro.cfg]` line there. Run `UPDATE_GUPPYSCREEN` from the console; the shell command waits for the root service and prints the installer output when it finishes. The output also shows the fetched package revision.
+This requires the Klipper `gcode_shell_command` extension. After saving the macro, restart Klipper. If `gcode-macro.cfg` is not already included from `printer.cfg`, add an `[include gcode-macro.cfg]` line there. Run `UPDATE_GUPPYSCREEN` from the console. The command only queues the update and returns immediately so Moonraker remains responsive. It prints a request ID and SSH commands for checking the status and installer log under `/var/run/guppyscreen-update/`.
 
 ---
 
@@ -425,5 +425,6 @@ Installing third-party software on a rooted 3D printer always carries risks. Alw
 <p align="center">
   <strong>Made for the Creality K1C community</strong> 🧡
 </p>
+
 
 

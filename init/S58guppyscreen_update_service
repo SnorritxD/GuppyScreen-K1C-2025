@@ -70,7 +70,7 @@ daemon()
             # Consume only an empty request directory. The unprivileged client
             # cannot attach data that the root service might accidentally use.
             rmdir "$request_dir" 2>/dev/null || continue
-            printf '%s\n' "$" > "$ACTIVE_FILE"
+            printf '%s\n' "$$" > "$ACTIVE_FILE"
             run_update "$token"
             result=$?
             rm -f "$ACTIVE_FILE"
@@ -138,4 +138,5 @@ case "${1:-}" in
 esac
 
 exit 0
+
 
