@@ -275,7 +275,7 @@ gcode:
     RUN_SHELL_COMMAND CMD=update_guppyscreen
 ```
 
-This requires the Klipper `gcode_shell_command` extension. After saving the macro, restart Klipper. If `gcode-macro.cfg` is not already included from `printer.cfg`, add an `[include gcode-macro.cfg]` line there. Run `UPDATE_GUPPYSCREEN` from the console; the shell command waits for the root service and prints the installer output when it finishes.
+This requires the Klipper `gcode_shell_command` extension. After saving the macro, restart Klipper. If `gcode-macro.cfg` is not already included from `printer.cfg`, add an `[include gcode-macro.cfg]` line there. Run `UPDATE_GUPPYSCREEN` from the console; the shell command waits for the root service and prints the installer output when it finishes. The output also shows the fetched package revision.
 
 ---
 
