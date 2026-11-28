@@ -5,6 +5,7 @@ REPO="https://github.com/SnorritxD/GuppyScreen-K1C-2025.git"
 RUN_DIR="/var/run/guppyscreen-update"
 REQUEST_PREFIX="/tmp/guppyscreen-update-request."
 PID_FILE="/var/run/guppyscreen-update.pid"
+ACTIVE_FILE="/var/run/guppyscreen-update/active.pid"
 SERVICE_PATH="/usr/apps/etc/init.d/S58guppyscreen_update_service"
 PATH="/opt/bin:/opt/sbin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/apps/usr/bin"
 export PATH
@@ -69,9 +70,16 @@ daemon()
             # Consume only an empty request directory. The unprivileged client
             # cannot attach data that the root service might accidentally use.
             rmdir "$request_dir" 2>/dev/null || continue
+            printf '%s\n' "$" > "$ACTIVE_FILE"
             run_update "$token"
             result=$?
+            rm -f "$ACTIVE_FILE"
             [ "$result" = "0" ] || echo "Update request $token failed while writing its result."
+
+            # The update may have replaced this service file. Exec it again so
+            # future requests use the installed version, without killing the
+            # process that is currently completing this request.
+            exec "$SERVICE_PATH" daemon
         done
         sleep 1
     done
@@ -85,10 +93,25 @@ start()
     if [ -f "$PID_FILE" ]; then
         pid="$(cat "$PID_FILE" 2>/dev/null || true)"
         case "$pid" in
-            ''|*[!0-9]*) ;;
-            *) if kill -0 "$pid" 2>/dev/null; then return 0; fi ;;
+            ''|*[!0-9]*) rm -f "$PID_FILE" ;;
+            *)
+                if kill -0 "$pid" 2>/dev/null; then
+                    active_pid="$(cat "$ACTIVE_FILE" 2>/dev/null || true)"
+                    if [ "$active_pid" = "$pid" ]; then
+                        return 0
+                    fi
+
+                    kill "$pid" 2>/dev/null || true
+                    tries=5
+                    while kill -0 "$pid" 2>/dev/null && [ "$tries" -gt 0 ]; do
+                        sleep 1
+                        tries=$((tries - 1))
+                    done
+                    kill -0 "$pid" 2>/dev/null && fail "Existing update service did not stop."
+                fi
+                rm -f "$PID_FILE"
+                ;;
         esac
-        rm -f "$PID_FILE"
     fi
 
     "$SERVICE_PATH" daemon >/dev/null 2>&1 </dev/null &
