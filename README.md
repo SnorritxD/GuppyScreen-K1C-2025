@@ -1,4 +1,4 @@
-<div align="center>
+<div align="center">
 
 # 🖥️ GuppyScreen-K1C-2025
 
