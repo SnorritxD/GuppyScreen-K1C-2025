@@ -259,7 +259,7 @@ The installer adds a root update service. Install it once over SSH as root:
 sh -c "$(wget -qO- https://raw.githubusercontent.com/SnorritxD/GuppyScreen-K1C-2025/main/install.sh)"
 ```
 
-Add the sections below to `gcode-macro.cfg`. Keep each `command:`, `timeout:`, and `verbose:` under its matching `[gcode_shell_command ...]` header. If `UPDATE_GUPPYSCREEN` already exists, replace that macro; do not put shell-command options inside a `[delayed_gcode ...]` section.
+Add the sections below to `gcode-macro.cfg`. Keep each `command:`, `timeout:`, and `verbose:` under its matching `[gcode_shell_command ...]` header. If `UPDATE_GUPPYSCREEN` already exists, replace that macro.
 
 ```ini
 [gcode_shell_command update_guppyscreen]
