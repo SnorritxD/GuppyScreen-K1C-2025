@@ -467,7 +467,7 @@ The K1C 2025/2026 adaptation is developed and built from source in a separate re
 
 That repository is where the GuppyScreen source is modified, maintained, and built for Creality hardware. This repository is the K1C 2025/2026 installation and distribution repository; it contains the installer and the GuppyScreen executable used by the installation.
 
-The development repository may also contain ongoing work that is not included in the currently published executable. For each published executable release, the exact Development commit used to build it should be identified in the release notes or other release record. This makes it possible to find the source corresponding to that specific executable.
+The Development repository may also contain ongoing work that is not included in a published executable. The exact source snapshot and SHA-256 for the currently published executable are recorded in [BINARY_PROVENANCE.md](BINARY_PROVENANCE.md). Keep that record updated whenever the executable changes.
 
 The Development repository is maintained separately; the same source changes do not need to be copied into this installation repository.
 
@@ -484,7 +484,7 @@ This project is based on **GuppyScreen**, originally created by **ballaswag**.
 
 The original GuppyScreen project is licensed under the **GNU General Public License v3.0 (GPL-3.0)**. This repository includes the GPL-3.0 license in the `LICENSE` file. The applicable GPL terms govern distribution of the covered GuppyScreen-derived work and its modifications.
 
-Copyright and license notices from the original project and third-party components remain applicable. See the relevant source files and dependency repositories for their individual notices.
+Separate license terms apply to bundled libraries, fonts, and icons. Their full notices are collected in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [LICENSES/third-party/](LICENSES/third-party/). The root [LICENSE](LICENSE) applies to the covered GuppyScreen-derived work described above, not as a blanket license for every repository file.
 
 Modifications for this K1C 2025/2026 adaptation are maintained in this repository from **30 November 2026** onward.
 
