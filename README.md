@@ -459,6 +459,20 @@ Installing third-party software on a rooted 3D printer always carries risks. Alw
 
 ---
 
+## 📂 Corresponding Source Code
+
+The K1C 2025/2026 adaptation is developed and built from source in a separate repository:
+
+- **Development and source repository:** https://github.com/SnorritxD/GuppyScreen-Creality-Development
+
+That repository is where the GuppyScreen source is modified, maintained, and built for Creality hardware. This repository is the K1C 2025/2026 installation and distribution repository; it contains the installer and the GuppyScreen executable used by the installation.
+
+The development repository may also contain ongoing work that is not included in the currently published executable. For each published executable release, the exact Development commit used to build it should be identified in the release notes or other release record. This makes it possible to find the source corresponding to that specific executable.
+
+The Development repository is maintained separately; the same source changes do not need to be copied into this installation repository.
+
+---
+
 ## 📜 Original Project, Credits & License
 
 This project is based on **GuppyScreen**, originally created by **ballaswag**.
