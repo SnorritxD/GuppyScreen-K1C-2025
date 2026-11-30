@@ -457,8 +457,20 @@ Installing third-party software on a rooted 3D printer always carries risks. Alw
   <strong>Made for the Creality K1C community</strong> 🧡
 </p>
 
+---
 
+## 📜 Original Project, Credits & License
 
+This project is based on **GuppyScreen**, originally created by **ballaswag**.
 
+- Original project: https://github.com/ballaswag/guppyscreen
+- Original author and upstream maintainer: [@ballaswag](https://github.com/ballaswag)
+- This repository contains modifications and adaptations for the Creality K1C 2025/2026, including support for the Ingenic X2600 platform.
+- Changes in this repository are maintained separately from the original project. They are not an official release of the upstream GuppyScreen project.
 
+The original GuppyScreen project is licensed under the **GNU General Public License v3.0 (GPL-3.0)**. This repository includes the GPL-3.0 license in the `LICENSE` file. The applicable GPL terms govern distribution of the covered GuppyScreen-derived work and its modifications.
+
+Copyright and license notices from the original project and third-party components remain applicable. See the relevant source files and dependency repositories for their individual notices.
+
+Modifications for this K1C 2025/2026 adaptation are maintained in this repository from **30 November 2026** onward.
 
