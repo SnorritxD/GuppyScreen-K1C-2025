@@ -1,9 +1,9 @@
-# GuppyScreen binary provenance
+# Binary Provenance
 
-This record identifies the executable currently tracked as `guppyscreen` in this repository.
+This record tracks the exact source commit and SHA-256 checksum for the published `guppyscreen` executable in this repository.
 
-- Binary SHA-256: `81e724803605ec891c75e782299bf05da53238eb70871e8610b4feb5e26445fa`
-- Corresponding Development source commit: [`76513f8a8f0db00d20d936ad07c568cc6e0698a9`](https://github.com/SnorritxD/GuppyScreen-Creality-Development/commit/76513f8a8f0db00d20d936ad07c568cc6e0698a9)
-- Source repository: [SnorritxD/GuppyScreen-Creality-Development](https://github.com/SnorritxD/GuppyScreen-Creality-Development)
-
-The binary hash was checked against the Development build artifact. The Development commit above records the same application and build-source changes, with the later license notices added to the source files. Update this record whenever the published executable is replaced.
+- **Sync Date:** 2026-12-06 00:10:37 UTC
+- **Source Repository:** https://github.com
+- **Source Commit:** `f3c80f4527328fbde1b91a002707ddc2028c3751`
+- **Binary SHA-256:** `c441117d37a9b787f793de6e25e74d8b1848ea62dc2ccb476e84d2ad7c326fce`
+- **Architecture:** MIPS32 little-endian (X2600 / XBurst II)
