@@ -42,7 +42,7 @@ This release is designed specifically for the K1C 2025/2026 and is not intended 
 |---|---|
 | 🖥️ **Creality K1C 2025/2026 support** | Designed specifically for the newer K1C hardware platform. |
 | ⚙️ **X2600 / XBurst II support** | Built for the MIPS32 little-endian architecture used by the K1C 2025/2026. |
-| 🖼️ **Framebuffer support** | Uses `/dev/fb1` with 800 × 480 resolution. |
+| 🖼️ **Framebuffer support** | Uses `/dev/fb1` with a virtual framebuffer resolution of 800 × 960 (physical display: 800 × 480). |
 | 👆 **Touchscreen support** | Uses `/dev/input/event1` with the goodix-ts driver. |
 | 🚀 **Automatic startup** | Starts GuppyScreen automatically after reboot. |
 | 🎨 **Bundled assets and themes** | Includes required icons, fonts, SVG resources and themes. |
@@ -89,7 +89,8 @@ By installing this software, you acknowledge that you are doing so voluntarily a
 | SoC | Ingenic X2600 / XBurst II |
 | Architecture | MIPS32 little endian |
 | Display framebuffer | `/dev/fb1` |
-| Display resolution | 800 × 480 |
+| Physical display resolution | 800 × 480 |
+| Virtual framebuffer resolution (`/dev/fb1`) | 800 × 960 |
 | Display format | 32 bpp |
 | Touch input | `/dev/input/event1` |
 | Touch driver | goodix-ts |
@@ -424,7 +425,8 @@ is available and matches the expected framebuffer.
 The supported configuration is:
 
 ```
-800x480
+Virtual framebuffer: 800x960
+Physical display: 800x480
 32 bpp
 jzfb framebuffer driver
 ```
